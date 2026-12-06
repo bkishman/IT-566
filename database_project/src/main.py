@@ -1,6 +1,7 @@
 ###Entry point for Database Project###
 
 from expense_tracker import expense_tracker
+from persistence import mysql_persistence_wrapper
 import yaml
 from argparse import ArgumentParser
 
@@ -10,7 +11,9 @@ def main():
         config = None
         with open(args.configfile, 'r') as f:
             config = yaml.load(f.read(), Loader=yaml.SafeLoader)
-        print(f'{config}')
+        db = mysql_persistence_wrapper.MySQLPersistenceWrapper(config)
+        print(f"Database is connected: {db.is_connected()}")
+        print(f"New category id: {db.create_category('Test')}")
     expense_tracker.run()
 
 #Configure and parse CLI arguments
