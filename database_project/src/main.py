@@ -2,10 +2,11 @@
 
 from expense_tracker import expense_tracker
 from persistence import mysql_persistence_wrapper
+from infrastructure.expense import Expense
 import yaml
 from argparse import ArgumentParser
 
-def main():
+def main():    
     args = configure_and_parse_command_line_arguments()
     if args.configfile:
         config = None
@@ -13,7 +14,16 @@ def main():
             config = yaml.load(f.read(), Loader=yaml.SafeLoader)
         db = mysql_persistence_wrapper.MySQLPersistenceWrapper(config)
         print(f"Database is connected: {db.is_connected()}")
-        print(f"New category id: {db.create_category('Test')}")
+        print(f"Travel id: {db.get_category_id('Travel')}")
+        print(f"Missing id: {db.get_category_id('Nope')}")
+        test_expense = Expense()
+        test_expense.report_number = "TEST-3"
+        test_expense.report_date = "2026-12-07"
+        test_expense.expense_date = "2026-12-02"
+        test_expense.category_id = db.get_category_id("Travel")
+        test_expense.amount = 42.75
+        test_expense.description = "Book-style test expense"
+        print(db.create_expense(test_expense))
     expense_tracker.run()
 
 #Configure and parse CLI arguments
