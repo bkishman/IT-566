@@ -45,3 +45,14 @@ def show_expense(report_number, expense):
 
 def show_message(text):
     print(text)
+
+def get_save_choice():
+    print("\nSave this report to:")
+    print("1. File")
+    print("2. Database")
+    print("3. Both")
+    while True:
+        choice = input("\nChoose where to save: ")
+        if choice in ("1", "2", "3"):
+            return choice
+        print("\nInvalid choice. Please enter 1, 2, or 3.")

@@ -3,6 +3,8 @@
 from mysql import connector
 from mysql.connector.pooling import MySQLConnectionPool
 from infrastructure.expense import Expense
+from typing import List
+from enum import Enum
 
 
 class MySQLPersistenceWrapper:
@@ -11,12 +13,21 @@ class MySQLPersistenceWrapper:
     def __init__(self, config):
         self.DATABASE = config["db"]
         self._connection_pool = self._initialize_database_connection_pool()
+        self.ExpenseColumns = \
+            Enum('ExpenseColumns', [('id', 0), ('report_number', 1),
+                ('report_date', 2), ('expense_date', 3), ('category_id', 4),
+                ('category', 5), ('amount', 6), ('description', 7)])
         self.SELECT_CATEGORY_ID = "SELECT id FROM categories WHERE name = %s"
         self.INSERT_CATEGORY = "INSERT INTO categories (name) VALUES (%s)"
         self.INSERT_EXPENSE = \
             f"INSERT INTO expenses " \
             f"(report_number, report_date, expense_date, category_id, amount, description) " \
             f"values(%s, %s, %s, %s, %s, %s)"
+        self.SELECT_ALL_EXPENSES = \
+            f"SELECT expenses.id, report_number, report_date, expense_date, " \
+            f"category_id, categories.name, amount, description " \
+            f"FROM expenses, categories " \
+            f"WHERE (category_id = categories.id)"
 
     def _initialize_database_connection_pool(self):
         # Creates the connection pool from the YAML settings
@@ -77,3 +88,40 @@ class MySQLPersistenceWrapper:
                     return expense
         except Exception as e:
             print(f"Problem with create_expense(): {e}")
+
+    # Returns a list of all Expense objects in the database
+    def select_all_expenses(self) -> List[Expense]:
+        """Returns a list of Expense objects."""
+        cursor = None
+        results = None
+        try:
+            connection = self._connection_pool.get_connection()
+            with connection:
+                cursor = connection.cursor()
+                with cursor:
+                    cursor.execute(self.SELECT_ALL_EXPENSES)
+                    results = cursor.fetchall()
+                    expense_list = self._populate_expense_objects(results)
+                    return expense_list
+        except Exception as e:
+            print(f"Problem with select_all_expenses(): {e}")
+
+        # Turns query result rows into a list of Expense objects
+    def _populate_expense_objects(self, results: List) -> List[Expense]:
+        """Populates and returns a list of Expense objects."""
+        expense_list = []
+        try:
+            for row in results:
+                expense = Expense()
+                expense.id = row[self.ExpenseColumns['id'].value]
+                expense.report_number = row[self.ExpenseColumns['report_number'].value]
+                expense.report_date = row[self.ExpenseColumns['report_date'].value]
+                expense.expense_date = row[self.ExpenseColumns['expense_date'].value]
+                expense.category_id = row[self.ExpenseColumns['category_id'].value]
+                expense.category = row[self.ExpenseColumns['category'].value]
+                expense.amount = row[self.ExpenseColumns['amount'].value]
+                expense.description = row[self.ExpenseColumns['description'].value]
+                expense_list.append(expense)
+            return expense_list
+        except Exception as e:
+            print(f"Problem with _populate_expense_objects(): {e}")

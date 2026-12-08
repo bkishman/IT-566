@@ -5,6 +5,7 @@ import csv
 import glob
 import os
 from user_interface import user_interface
+from infrastructure.expense import Expense
 
 #Creates expense reports as a class
 class ExpenseReport:
@@ -61,9 +62,23 @@ def load_all_reports():
         reports.append(load_file(filename))
     return reports
 
-###Primary run function. Calls user_interface menu options, called by main.py.###
+# Saves every expense in a report to the database and returns how many were saved
+def save_report_to_database(report, service_layer):
+    saved = 0
+    for item in report.expenses:
+        expense = Expense()
+        expense.report_number = report.number
+        expense.report_date = report.date
+        expense.expense_date = item["date"]
+        expense.category = item["expense_category"]
+        expense.amount = item["amount"]
+        expense.description = item["description"]
+        if service_layer.create_expense(expense):
+            saved += 1
+    return saved
 
-def run():
+### Primary run function. Calls user_interface menu options, called by main.py
+def run(service_layer):
     user_interface.show_message("\nHooyah, Shipmate! Thanks for using the N1 Department Expense Tracker. Here are your options:")
     reports = load_all_reports()
 
@@ -77,9 +92,14 @@ def run():
                 report.add_expense(*user_interface.get_expense())
                 if not user_interface.ask_add_another():
                     break
-            report.save_file()
+            save_choice = user_interface.get_save_choice()
+            if save_choice in ("1", "3"):
+                report.save_file()
+                user_interface.show_message("\nSaved to file.")
+            if save_choice in ("2", "3"):
+                count = save_report_to_database(report, service_layer)
+                user_interface.show_message(f"\nSaved {count} expense(s) to database.")
             reports.append(report)
-            user_interface.show_message("\nReport saved.")
 
         elif choice == "2":
             start, end, category = user_interface.get_filter_info()
