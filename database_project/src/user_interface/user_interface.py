@@ -56,3 +56,7 @@ def get_save_choice():
         if choice in ("1", "2", "3"):
             return choice
         print("\nInvalid choice. Please enter 1, 2, or 3.")
+
+def show_expense_record(expense):
+    print(f"{expense.report_number} | {expense.expense_date} | "
+          f"{expense.category} | ${expense.amount} | {expense.description}")

@@ -77,6 +77,18 @@ def save_report_to_database(report, service_layer):
             saved += 1
     return saved
 
+def export_expenses_csv(expenses, report_number):
+    filename = f"expense_report_{report_number}.csv"
+    with open(filename, "w", newline="") as csv_file:
+        writer = csv.writer(csv_file)
+        writer.writerow(["report_number", "report_date", "expense_date",
+                         "category", "amount", "description"])
+        for expense in expenses:
+            writer.writerow([expense.report_number, expense.report_date,
+                             expense.expense_date, expense.category,
+                             expense.amount, expense.description])
+    return filename
+
 ### Primary run function. Calls user_interface menu options, called by main.py
 def run(service_layer):
     user_interface.show_message("\nHooyah, Shipmate! Thanks for using the N1 Department Expense Tracker. Here are your options:")
@@ -103,23 +115,22 @@ def run(service_layer):
 
         elif choice == "2":
             start, end, category = user_interface.get_filter_info()
-            found = False
-            for report in reports:
-                for expense in report.filter_expenses(start, end, category):
-                    user_interface.show_expense(report.number, expense)
-                    found = True
-            if not found:
-                user_interface.show_message("\nNo matching expenses.")
+            matches = service_layer.filter_expenses(start, end, category)
+            if len(matches) == 0:
+                print("No matching expenses.")
+            for expense in matches:
+                user_interface.show_expense_record(expense)
 
         elif choice == "3":
-            number = user_interface.get_report_number("export")
-            for report in reports:
-                if report.number == number:
-                    report.export_csv()
-                    user_interface.show_message(f"\nExported to expense_report_{number}.csv")
-                    break
+            report_number = user_interface.get_report_number("export")
+            all_expenses = service_layer.get_all_expenses()
+            report_expenses = [e for e in all_expenses
+                               if e.report_number == report_number]
+            if len(report_expenses) == 0:
+                user_interface.show_message("No expenses found for that report.")
             else:
-                user_interface.show_message("\nReport not found.")
+                filename = export_expenses_csv(report_expenses, report_number)
+                user_interface.show_message(f"Exported to {filename}")
 
         elif choice == "4":
             number = user_interface.get_report_number("open")
